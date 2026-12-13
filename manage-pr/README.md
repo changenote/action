@@ -44,14 +44,13 @@ The example uses [Prepare](../prepare/README.md) for that setup.
 
 - `base-branch` defaults to the repository default branch.
 - `pr-draft`: empty creates ready PRs; `create` drafts new PRs; `always` also converts managed ready PRs to draft on updates, including unchanged trees.
-  - Empty and `create` preserve draft status on updates. No pending notes closes the PR without conversion. Conversion errors fail the Action.
+  - Empty and `create` preserve draft status on updates.
 - `github-token` defaults to the workflow token.
 - `commit-message` and `pr-title` both default to `chore(release): version packages`.
 - `version` defaults to CLI `latest`; exact stable versions require a `v` prefix.
 - `cli-path` can reuse a trusted [Setup](../setup/README.md) output from this job; an exact `version` must match it.
 
 Pin the CLI as well as the Action SHA, and use matching CLI and project tool versions for preparation and PR generation.
-The CLI is installed from a prebuilt PyPI wheel, not built from source.
 
 ## Outputs
 
@@ -60,7 +59,6 @@ The CLI is installed from a prebuilt PyPI wheel, not built from source.
 - `pr-operation`: `created`, `updated`, `closed`, or `none`; `updated` can include a version-generation no-op.
 
 Read outputs only after success.
-New notes update the same managed PR; removing pending notes closes it without deleting the reserved branch.
 
 ## Recommended permissions
 

@@ -26,7 +26,7 @@ jobs:
 ```
 
 Use `pull_request`, not a privileged event that executes contributor code.
-The Action needs a clean repository root and sufficient local Git history; it does not fetch missing history.
+Use a clean repository root with sufficient local Git history.
 
 ## Configuration
 
@@ -38,7 +38,7 @@ The Action needs a clean repository root and sufficient local Git history; it do
 - `cli-path` can reuse a trusted [Setup](../setup/README.md) output from this job; an exact `version` must match it.
 
 An Action SHA does not freeze CLI `latest`.
-The Action installs a prebuilt PyPI wheel, not code from the PR, and does not build contributor code or run project package managers.
+Never install the CLI from the PR revision.
 
 ## Outputs
 
@@ -48,12 +48,10 @@ The Action installs a prebuilt PyPI wheel, not code from the PR, and does not bu
 
 Missing notes fail the step but still return validated reports.
 Configuration, history, CLI, or report-validation errors fail without report outputs.
-The job summary keeps the PR comparison separate from the complete pending plan.
 
 ## Recommended permissions
 
 Use `contents: read` for checkout.
-The reporting script uses no GitHub token and needs no write permission.
 
 ## Advanced usage
 

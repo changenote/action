@@ -2,7 +2,7 @@
 
 Revalidate the latest committed release on Linux and create missing annotated Git tags and GitHub Releases.
 This Action does not upload packages to registries or replace existing release text.
-It supports file-free releases and historical metadata-only batches; see the [migration rules](../docs/migration.md#file-free-release-identity).
+Before switching to file-free releases, see the [migration rules](../docs/migration.md#file-free-release-identity).
 
 ## Usage
 
@@ -49,7 +49,7 @@ For CI or approval between selection and publication, use the [guarded workflow]
 - `cli-path` can reuse a trusted [Setup](../setup/README.md) output from this job; an exact `version` must match it.
 
 Use the same CLI and project tool versions for PR generation, preparation, inspection, and publication.
-An Action SHA does not freeze CLI `latest`; installation uses a prebuilt PyPI wheel without a source-build fallback.
+An Action SHA does not freeze CLI `latest`.
 
 ## Outputs
 
@@ -59,7 +59,6 @@ An Action SHA does not freeze CLI `latest`; installation uses a prebuilt PyPI wh
 - `published-packages`: JSON objects with `name` and `version` for packages changed remotely by this run.
 
 Read outputs only after success.
-No batch is a successful no-op; conflicts fail instead of moving tags or replacing Releases.
 
 ## Recommended permissions
 

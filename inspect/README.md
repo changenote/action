@@ -2,8 +2,6 @@
 
 Verify the latest committed release and inspect its GitHub tag and Release state on Linux without remote writes.
 Completed batches are returned as well as batches with incomplete publication.
-File-free releases use consumed notes and verified Git history, not a batch file.
-Historical releases also require their committed batch metadata.
 
 ## Usage
 
@@ -23,7 +21,7 @@ jobs:
         id: inspect
 ```
 
-No caller checkout is needed; selection uses the remote base branch in a temporary repository.
+No caller checkout is needed.
 If batch replay needs project tools or offline lockfile caches, run [Prepare](../prepare/README.md) with `operation: inspect` first on the selected base branch.
 
 ## Configuration
@@ -34,7 +32,7 @@ If batch replay needs project tools or offline lockfile caches, run [Prepare](..
 - `cli-path` can reuse a trusted [Setup](../setup/README.md) output from this job; an exact `version` must match it.
 
 Use the same exact CLI and project tool versions as PR generation and publication.
-An Action SHA does not freeze CLI `latest`; installation uses a prebuilt PyPI wheel without a source-build fallback.
+An Action SHA does not freeze CLI `latest`.
 
 ## Outputs
 
@@ -45,15 +43,13 @@ An Action SHA does not freeze CLI `latest`; installation uses a prebuilt PyPI wh
 - `publication-plan`: JSON entries with `name`, `version`, `tag`, `action`, and `conflicts`.
 
 Gate automatic work on `publication-needed`, not on the presence of `release-commit`.
-No batch returns `ready=true`, `publication-needed=false`, an empty commit, and empty arrays.
 Conflicts fail the step with a complete inspected report; other errors are not a ready plan.
-Inspection is not a CI result or publication approval, and publication repeats validation because remote state can change.
+Inspection is not a CI result or publication approval. Remote state can change after inspection.
 
 ## Recommended permissions
 
 Use `contents: read`.
 The default `github-token` is sufficient when it can read repository contents and Releases.
-Inspection does not check registries.
 
 ## Advanced usage
 
