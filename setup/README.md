@@ -27,7 +27,7 @@ jobs:
 
 An Action SHA selects the Action code, not the CLI version.
 Use an exact `version` for repeatable runs.
-Installation needs network access and a compatible prebuilt wheel; there is no Rust or source-build fallback.
+Installation needs network access and a compatible prebuilt wheel.
 
 ## Outputs
 
@@ -37,7 +37,6 @@ Installation needs network access and a compatible prebuilt wheel; there is no R
 Pass `cli-path` to later changenote Actions to reuse the installation.
 Do not pass paths from contributor data or another job.
 An exact `version` on a later Action must match the reused executable.
-With `latest` and a trusted path, the Action validates the installed stable version without resolving PyPI again.
 
 ## Recommended permissions
 
@@ -47,7 +46,7 @@ Add only the permissions required by later steps.
 ## Advanced usage
 
 - [Complete setup interface](../docs/github-actions-reference.md#cli-setup).
-- [CLI isolation and version selection](../docs/development.md#cli-installation).
+- [CLI installation and version selection](../docs/development.md#cli-installation).
 - [Project tool and cache preparation](../prepare/README.md).
 - [All Actions](../README.md).
 

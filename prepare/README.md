@@ -25,7 +25,7 @@ jobs:
           operation: manage-pr
 ```
 
-The Action reads the selected remote branch in temporary checkouts; no caller checkout is needed.
+No caller checkout is needed.
 Run it on that branch with `push` or `workflow_dispatch`, not a contributor PR event.
 
 ## Configuration
@@ -38,9 +38,6 @@ Run it on that branch with `push` or `workflow_dispatch`, not a contributor PR e
 - `node-version`, `npm-version`, `rust-toolchain`, and `uv-version` select project tools; see the [complete input reference](../docs/github-actions-reference.md#environment-preparation) for defaults.
 
 Pin the CLI with `version` as well as the Action SHA for repeatable runs.
-CLI installation uses a PyPI wheel with no source-build fallback.
-Preparation discovers supported existing lockfiles from configured version files and downloads dependencies for later offline operations.
-It does not build project artifacts or restore an Action-managed executable cache.
 Use the same CLI and project tool versions in later release operations.
 
 ## Outputs

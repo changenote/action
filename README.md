@@ -17,7 +17,7 @@ All Actions support Linux.
 ## Breaking API changes
 
 Action v0.1.0 removes the former `release`, `select`, and `preview` paths without aliases.
-The next breaking Action API removes root `operation`. Root now manages PRs by default.
+When upgrading to Action v0.2.0 or later, remove root `operation`.
 Enable `push-git-tags` and `create-github-releases` explicitly to retain full GitHub publication.
 See [root release controls](docs/migration.md#root-release-controls) before upgrading.
 See [Migration](docs/migration.md#composable-action-interfaces) before changing a production pin.
@@ -54,23 +54,19 @@ jobs:
           create-github-releases: 'true'
 ```
 
-This workflow manages the Release PR and completes requested tags and GitHub Releases on push.
-On manual events, it only manages the PR. Omit both publication controls for PR-only use.
+Omit both publication controls for PR-only use. Manual runs only manage the PR.
 Optional scripts require a verified managed merge; see the [root guide](docs/github-actions.md#root-action-post-merge-commands).
 Actions never approve or merge their PRs.
 
 Built-in publication creates Git tags and GitHub Releases in the caller's repository, not registry uploads.
-Use separate Actions for external CI and deployment approvals.
-`/inspect` also returns completed batches; gate automatic GitHub work with `publication-needed`.
+Use separate Actions for external CI and deployment approvals. Gate automatic GitHub work with `publication-needed`.
 For an explicit publication retry, inspect the latest batch and pass its commit to `/publish`.
-File-free releases use verified consumed notes, not a batch file.
-Historical releases also require their committed batch metadata.
 Before enabling file-free CLI releases, follow the [migration order](docs/migration.md#file-free-release-identity).
 
 ## CLI and project setup
 
 Every Action accepts `version`, which defaults to the latest stable CLI from PyPI.
-Use `latest` or an exact stable version with a required `v` prefix, such as `v0.13.0`; bare versions, ranges, Git revisions, and prereleases are rejected.
+For repeatable runs, use an exact stable version with a required `v` prefix, such as `v0.13.0`.
 The Action's own release version in `VERSION` is independent of the CLI, and an Action SHA does not pin CLI `latest`.
 Installation needs network access and a compatible prebuilt wheel, with no Rust or source-build fallback.
 
