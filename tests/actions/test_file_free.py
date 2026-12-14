@@ -23,6 +23,44 @@ class FileFree(unittest.TestCase):
         f.git("push", "origin", "main")
         return sha, [{key: entry[key] for key in ("package", "version", "tag")} for entry in plan]
 
+    def test_every_writer_profile_requires_the_historical_replay_sha(self):
+        for saved in (False, True):
+            with self.subTest(saved=saved):
+                if saved:
+                    self.doCleanups()
+                    self.setUp()
+                f = self.f
+                calls = f.stub_generator_cli()
+                config = f.repo / ".changenote/config.json"
+                original = config.read_text()
+                value = json.loads(original)
+                value["changelog"] = ({"generator": "github", "source_repository": "https://github.com/test/repo"}
+                                      if saved else {"generator": ["missing-runtime"]})
+                config.write_text(json.dumps(value))
+                f.commit("historical generator")
+                (f.repo / ".changenote/fix.md").unlink()
+                (f.repo / "VERSION").write_text("1.0.1\n")
+                if saved:
+                    (f.repo / ".changenote/releases.json").write_text(f.env["PLAN"] + "\n")
+                sha = f.commit("invalid release")
+                config.write_text(original)
+                f.commit("return to native")
+                f.git("push", "origin", "main")
+                f.env.update(FAIL_AT="version", INPUT_ALLOW_CHANGELOG_SCRIPT="true")
+                for operation in ("inspect", "publish"):
+                    calls.write_text("")
+                    result, _ = f.action(operation, ok=False)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("generated release tree", result.stderr)
+                    versions = [line for line in calls.read_text().splitlines() if line.startswith("version")]
+                    replay = "version --replay-changelog-from " + sha
+                    expected = [replay, replay + " --no-lockfiles"]
+                    if saved:
+                        expected.append(replay + " --legacy-output")
+                    self.assertEqual(versions, expected)
+                    self.assertEqual(f.git("ls-remote", "--tags", "origin"), "")
+                    self.assertEqual(f.state()["releases"], [])
+
     def test_metadata_tags_and_retry_target_the_release_after_later_commits(self):
         f = self.f
         f.note()

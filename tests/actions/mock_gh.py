@@ -33,6 +33,11 @@ if state.get("api_fail"):
 if args[0] == "api":
     endpoint = next(a for a in args[1:] if a.startswith("repos/") or a == "graphql")
     method = args[args.index("--method") + 1] if "--method" in args else "GET"
+    if args == ["api", "graphql", "--hostname", "github.com", "--input", "-"]:
+        state.setdefault("attribution_requests", []).append(json.load(sys.stdin))
+        if not state.get("attribution_responses"):
+            error("GitHub attribution unavailable")
+        emit(state["attribution_responses"].pop(0))
     payload = (
         json.loads(Path(args[args.index("--input") + 1]).read_text())
         if "--input" in args

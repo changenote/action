@@ -55,6 +55,23 @@ Use `version: 'v0.13.0'` for reproducible checks of the current integration fixt
 Older PyPI CLI `0.9.2` does not support these features.
 Do not skip tests or use a different registry as a silent fallback.
 
+## Generator integration checks
+
+The standard suite tests Action routing, PR body extraction, failure handling, and writer flags with a CLI test double as well as the existing real CLI fixtures.
+Published CLI `0.15.0` supports the existing fixtures, not `changelog.generator`.
+For [changelog generator](github-actions.md#changelog-generators) changes, also put a trusted generator-capable CLI on `PATH`.
+Run both standard suites above and this additional suite from the Action root:
+
+```sh
+uv run --no-project python -m unittest discover -s tests/actions -p generator_integration.py -v
+```
+
+This suite uses the real generator and replay commands, local Git repositories, a test script, and mocked GitHub requests. It does not install an unreleased CLI or change CI pins.
+
+Before rollout, maintainers must verify the CLI and Action together in an authorized test repository.
+Check token access, branch selection, co-author links, the script runtime, the reviewed PR and Release text, and a publication retry without the generator.
+Publish compatible versions separately. Pin the reviewed Action SHA and the same exact CLI version in each job before enabling a generator.
+
 ## Action releases
 
 Release the `action` package independently of the CLI. Do not copy a CLI release number into `VERSION`.

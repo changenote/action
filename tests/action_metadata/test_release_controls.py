@@ -50,6 +50,25 @@ class ReleaseControls(unittest.TestCase):
         for step in (action["runs"]["steps"][0], action["runs"]["steps"][-1]):
             self.assertEqual(step["env"]["INPUT_PR_DRAFT"], "${{ inputs.pr-draft }}")
 
+    def test_changelog_script_requires_literal_opt_in_only_on_pr_actions(self):
+        for entry in ("root", "manage-pr"):
+            for value in ("true", "false", "", "True", "yes", " true", "1"):
+                with self.subTest(entry=entry, value=value):
+                    result, output = self.validate(entry, INPUT_ALLOW_CHANGELOG_SCRIPT=value)
+                    valid = value in ("true", "false")
+                    self.assertEqual(result.returncode == 0, valid)
+                    self.assertEqual(output, "has-scripts=false\n" if valid and entry == "root" else "")
+        for path in ROOT.rglob("action.yml"):
+            action = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
+            if path.relative_to(ROOT).as_posix() in ("action.yml", "manage-pr/action.yml"):
+                self.assertEqual(action["inputs"]["allow-changelog-script"]["default"], "false")
+                steps = action["runs"]["steps"]
+                for step in (steps[0], steps[-1]):
+                    self.assertEqual(step["env"]["INPUT_ALLOW_CHANGELOG_SCRIPT"],
+                                     "${{ inputs.allow-changelog-script }}")
+            else:
+                self.assertNotIn("allow-changelog-script", str(action))
+
     def test_either_nonblank_script_requires_router_tools(self):
         for publish, final, expected in (("", "", "false"), (" \n\t", " ", "false"),
                                          ("echo upload", "", "true"), ("", "echo final", "true")):

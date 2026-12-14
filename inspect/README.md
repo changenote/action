@@ -22,6 +22,7 @@ jobs:
 ```
 
 No caller checkout is needed.
+[Release-tree verification](../docs/github-actions-reference.md#release-tree-verification) uses the historical configuration without running changelog scripts or looking up credits.
 If batch replay needs project tools or offline lockfile caches, run [Prepare](../prepare/README.md) with `operation: inspect` first on the selected base branch.
 
 ## Configuration

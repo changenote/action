@@ -55,7 +55,9 @@ jobs:
 ```
 
 Omit both publication controls for PR-only use. Manual runs only manage the PR.
-Optional scripts require a verified managed merge; see the [root guide](docs/github-actions.md#root-action-post-merge-commands).
+For GitHub credits or a trusted command that writes version text, see [Changelog generators](docs/github-actions.md#changelog-generators).
+Custom generators require `allow-changelog-script: 'true'`.
+Post-merge scripts require a verified managed merge; see the [root guide](docs/github-actions.md#root-action-post-merge-commands).
 Actions never approve or merge their PRs.
 
 Built-in publication creates Git tags and GitHub Releases in the caller's repository, not registry uploads.

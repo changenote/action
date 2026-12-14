@@ -19,7 +19,7 @@ class RootMetadata(unittest.TestCase):
     def test_defaults_and_output_forwarding(self):
         defaults = {
             "cli-path": "", "prepare": "true", "version": "latest", "create-github-releases": "false",
-            "push-git-tags": "false", "pr-draft": "",
+            "push-git-tags": "false", "pr-draft": "", "allow-changelog-script": "false",
             "github-token": "${{ github.token }}", "base-branch": "",
             "node-version": "lts/*", "npm-version": "", "rust-toolchain": "stable",
             "uv-version": "", "commit-message": "chore(release): version packages",

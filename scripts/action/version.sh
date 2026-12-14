@@ -2,7 +2,7 @@
 set -euo pipefail
 # shellcheck source=scripts/action/inputs.sh
 source "${BASH_SOURCE[0]%/*}/inputs.sh"
-validate_pr_draft
+validate_pr_inputs
 setup
 if [[ -n ${GITHUB_REF:-} ]]; then
   [[ $GITHUB_REF == "refs/heads/$base" ]] || fail 'Run PR management on its selected base branch.'
@@ -41,14 +41,60 @@ if [[ $(jq length "$temp/plan.json") == 0 ]]; then
   exit 0
 fi
 output has-notes true
-detail_args=(status --include-note-sections)
+generator=$(changelog_generator)
+version_args=()
+case $generator in
+  github)
+    jq -e --arg repo "$GITHUB_REPOSITORY" '
+      (.changelog.source_repository | ascii_downcase) == ("https://github.com/" + ($repo | ascii_downcase))
+    ' .changenote/config.json >/dev/null || fail 'GitHub changelog source_repository must match GITHUB_REPOSITORY.'
+    version_args+=(--github-base "$base")
+    ;;
+  script)
+    [[ ${INPUT_ALLOW_CHANGELOG_SCRIPT-false} == true ]] || fail "Set allow-changelog-script to 'true' only for a trusted changelog generator."
+    validate_event
+    version_args+=(--allow-changelog-script)
+    ;;
+esac
+details="$temp/plan.json"
+detail_args=()
+if [[ $generator == native ]]; then detail_args+=(--include-note-sections); fi
 # Do not impose UTF-8 note paths on historical configurations without linked groups.
 if jq -e '(.linked // []) | length > 0' .changenote/config.json >/dev/null; then
   detail_args+=(--include-note-paths)
 fi
-"$cli" "${detail_args[@]}" > "$temp/details.json"
-"$cli" version > "$temp/applied.json"
+if [[ ${#detail_args[@]} -gt 0 ]]; then
+  details="$temp/details.json"
+  "$cli" status "${detail_args[@]}" > "$details"
+fi
+"$cli" version "${version_args[@]}" > "$temp/applied.json"
 jq -e --slurpfile expected "$temp/plan.json" '. == $expected[0]' "$temp/applied.json" >/dev/null || fail 'Version output differs from status.'
+if [[ $generator != native ]]; then
+  # Offline status is only a preview. Read every generated body before pushing.
+  jq -c '.[]' "$details" | while IFS= read -r item; do
+    release_notes "$item" > "$temp/entry.md"
+    jq -ce --rawfile body "$temp/entry.md" '
+      if ($body | test("\\S")) then . + {generated_body: ($body | rtrimstr("\n"))}
+      else error("Empty generated changelog body") end
+    ' <<< "$item"
+  done | jq -s . > "$temp/generated.json"
+  details="$temp/generated.json"
+fi
+jq -r --arg marker "$marker" --arg base "$base" '
+  def changes:
+    (if has("linked_group") then "Linked version baseline: " + .linked_group.base_version + ". Only packages with release causes are included.\n\n" else "" end) +
+    if has("generated_body") then .generated_body
+    elif (.notes | length) == 0 then "Released with its fixed version group; no direct changes." else
+    .note_sections | map(
+      "### " + .title + "\n\n" +
+      (.notes | map("- " + (split("\n") | join("\n  "))) | join("\n"))
+    ) | join("\n\n") end;
+  $marker + "\n\nThis PR was opened by the [changenote release](https://github.com/changenote/action) GitHub Action. Merge this PR when you are ready to release these versions. Post-merge commands or the publication Action can publish tags and GitHub Releases; registry publication uses caller-owned commands or workflows. If you are not ready to release, leave this PR open. New change notes on `" + $base + "` update this PR.\n\n# Releases\n\n" +
+  (map("## " + .package + "@" + .version + "\n\n" + changes) | join("\n\n"))
+' "$details" > "$temp/body.md"
+if [[ $(wc -c < "$temp/body.md") -gt 60000 ]]; then
+  printf '%s\n\nRelease details exceed the PR body limit. See the changed version files and changelogs.\n' "$marker" > "$temp/body.md"
+fi
 stage_release "$temp/plan.json"
 tree=$(git write-tree)
 expected_head=$previous
@@ -61,20 +107,6 @@ if [[ -z $previous || $(git rev-parse "$previous^{tree}") != "$tree" ]] ||
 fi
 listing=$(remote_git ls-remote --heads "$remote_url" "refs/heads/$branch")
 [[ $(awk '{print $1}' <<< "$listing") == "$expected_head" ]] || fail 'Release branch moved after generation.'
-jq -r --arg marker "$marker" --arg base "$base" '
-  def changes:
-    (if has("linked_group") then "Linked version baseline: " + .linked_group.base_version + ". Only packages with release causes are included.\n\n" else "" end) +
-    if (.notes | length) == 0 then "Released with its fixed version group; no direct changes." else
-    .note_sections | map(
-      "### " + .title + "\n\n" +
-      (.notes | map("- " + (split("\n") | join("\n  "))) | join("\n"))
-    ) | join("\n\n") end;
-  $marker + "\n\nThis PR was opened by the [changenote release](https://github.com/changenote/action) GitHub Action. Merge this PR when you are ready to release these versions. Post-merge commands or the publication Action can publish tags and GitHub Releases; registry publication uses caller-owned commands or workflows. If you are not ready to release, leave this PR open. New change notes on `" + $base + "` update this PR.\n\n# Releases\n\n" +
-  (map("## " + .package + "@" + .version + "\n\n" + changes) | join("\n\n"))
-' "$temp/details.json" > "$temp/body.md"
-if [[ $(wc -c < "$temp/body.md") -gt 60000 ]]; then
-  printf '%s\n\nRelease details exceed the PR body limit. See the changed version files and changelogs.\n' "$marker" > "$temp/body.md"
-fi
 jq -n --arg title "${INPUT_PR_TITLE:-chore(release): version packages}" --rawfile body "$temp/body.md" \
   --arg base "$base" --arg head "$branch" '{title: $title, body: $body, base: $base, head: $head}' > "$temp/request.json"
 if [[ -n $number ]]; then

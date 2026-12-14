@@ -19,6 +19,9 @@ inputs:
   pr-title:
     description: Release PR title.
     default: 'chore(release): version packages'
+  allow-changelog-script:
+    description: Allow the trusted changelog generator command during Release PR generation only.
+    default: 'false'
   pr-draft:
     description: Empty creates ready PRs; create drafts new PRs; always also converts managed ready PRs to draft on updates.
     default: ''
@@ -39,6 +42,7 @@ runs:
       shell: bash
       env:
         ACTION_PATH: ${{ github.action_path }}
+        INPUT_ALLOW_CHANGELOG_SCRIPT: ${{ inputs.allow-changelog-script }}
         INPUT_PR_DRAFT: ${{ inputs.pr-draft }}
       run: bash "$ACTION_PATH/../scripts/action/inputs.sh" manage-pr
     - name: Set up uv
@@ -62,5 +66,6 @@ runs:
         INPUT_BASE_BRANCH: ${{ inputs.base-branch }}
         INPUT_COMMIT_MESSAGE: ${{ inputs.commit-message }}
         INPUT_PR_TITLE: ${{ inputs.pr-title }}
+        INPUT_ALLOW_CHANGELOG_SCRIPT: ${{ inputs.allow-changelog-script }}
         INPUT_PR_DRAFT: ${{ inputs.pr-draft }}
       run: bash "$ACTION_PATH/../scripts/action/version.sh"
