@@ -157,7 +157,8 @@ To postpone a release, leave the PR open. Closing it does not cancel pending not
 
 If draft conversion fails, check the branch and PR text before retrying. Either may already have changed.
 
-Use a CLI that supports `status --include-note-sections`. Configure changelog sections to customize both the Release PR and the changelog.
+Use a CLI that supports `status --include-note-sections`. For native output, configure changelog sections to customize both the Release PR and the changelog.
+For GitHub credits or a trusted command, see [Changelog generators](github-actions.md#changelog-generators).
 If the PR omits release details, review the generated version files and changelogs.
 
 In repository settings, enable **Actions > General > Allow GitHub Actions to create and approve pull requests**. Branch rules must permit the bot to push the release branch. The Action never approves or merges its PR.
@@ -197,7 +198,16 @@ The [CLI repository's release workflow](https://github.com/changenote/changenote
 
 ### Release-tree verification
 
-Merge, squash, and rebase merges are supported. Leave generated releases intact: unrelated edits, including changes to retained notes, can prevent verification.
+Merge, squash, and rebase merges are supported. Verification uses the release commit's first parent and the notes consumed by that release.
+
+- With native output, the generated text must match exactly.
+- With enabled GitHub or custom generators, reviewers can edit only the new version body in each changelog.
+  - Check the text and credits before merging. Verification checks the insertion point, version heading, nonempty body, version boundaries, and unchanged history. It does not prove that the body matches the notes.
+  - Inspection, publication, and retries use the reviewed body at the release SHA. They do not need the generator runtime or query GitHub for credits.
+
+The complete reconstructed Git tree must match. Do not edit version files, lockfiles, retained notes, configuration, or unrelated files in the release commit.
+To change generators before merge, update the base branch and regenerate the PR. Later configuration changes cannot change verification of an existing release.
+
 If the newest release cannot be verified, investigate it rather than relying on an older release.
 Do not use `version --no-lockfiles` for new releases.
 
@@ -220,7 +230,7 @@ Do not edit committed batch data or rewrite GitHub Release text. See [file-free 
 Check that existing remote tags point to the selected commit and each existing Release has a matching tag and is not a draft.
 
 Use `/publish` for full GitHub publication. For tags or scripts alone, see the [root target matrix](github-actions.md#operations-and-inputs).
-To retry custom scripts, re-run the original eligible workflow. Scripts must handle partial publication safely.
+To retry post-merge scripts, re-run the original eligible workflow. Scripts must handle partial publication safely.
 
 ## Inputs and outputs
 
@@ -236,6 +246,7 @@ For the root interface, see [Operations and inputs](github-actions.md#operations
 | Release PR | `commit-message` | `chore(release): version packages` |
 | Release PR | `pr-title` | `chore(release): version packages` |
 | Root | `publish-script`, `release-script` | Empty; no custom publication |
+| Release PR | `allow-changelog-script` | `false`; set `true` only for a trusted generator command |
 | Release PR | `pr-draft` | Empty; also accepts `create` or `always` |
 | Operation Actions | `cli-path` | Empty; or a trusted same-job `/setup` output |
 | Publication | `expected-release-commit` | Empty; retain latest-batch selection |

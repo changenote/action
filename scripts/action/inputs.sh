@@ -19,7 +19,11 @@ validate_tools() {
   [[ ${INPUT_RUST_TOOLCHAIN:-stable} =~ ^[A-Za-z0-9._-]+$ ]] || fail 'Invalid rust-toolchain.'
 }
 
-validate_pr_draft() {
+validate_pr_inputs() {
+  case ${INPUT_ALLOW_CHANGELOG_SCRIPT-false} in
+    true|false) ;;
+    *) fail 'allow-changelog-script must be true or false.' ;;
+  esac
   case ${INPUT_PR_DRAFT:-} in
     ''|create|always) ;;
     *) fail 'pr-draft must be empty, create, or always.' ;;
@@ -31,7 +35,7 @@ validate_pr_draft() {
 validate_root() {
   validate_event
   validate_tools
-  validate_pr_draft
+  validate_pr_inputs
   create_releases=${INPUT_CREATE_GITHUB_RELEASES-false}
   push_tags=${INPUT_PUSH_GIT_TAGS-false}
   [[ $create_releases == true || $create_releases == false ]] || fail 'create-github-releases must be true or false.'
@@ -61,7 +65,7 @@ validate_preparation() {
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
   case ${1:-} in
     prepare) validate_preparation; output operation "$operation" ;;
-    manage-pr) validate_event; validate_pr_draft ;;
+    manage-pr) validate_event; validate_pr_inputs ;;
     *) fail 'Unknown input validation entry point.' ;;
   esac
 fi

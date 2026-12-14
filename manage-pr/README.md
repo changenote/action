@@ -45,6 +45,7 @@ The example uses [Prepare](../prepare/README.md) for that setup.
 - `base-branch` defaults to the repository default branch.
 - `pr-draft`: empty creates ready PRs; `create` drafts new PRs; `always` also converts managed ready PRs to draft on updates, including unchanged trees.
   - Empty and `create` preserve draft status on updates.
+- `allow-changelog-script` defaults to `'false'`. Set `'true'` only for a reviewed command on a trusted base branch. See [Changelog generators](../docs/github-actions.md#changelog-generators) for setup and GitHub credits.
 - `github-token` defaults to the workflow token.
 - `commit-message` and `pr-title` both default to `chore(release): version packages`.
 - `version` defaults to CLI `latest`; exact stable versions require a `v` prefix.

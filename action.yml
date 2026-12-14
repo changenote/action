@@ -34,6 +34,9 @@ inputs:
   pr-title:
     description: Release PR title.
     default: 'chore(release): version packages'
+  allow-changelog-script:
+    description: Allow the trusted changelog generator command during Release PR generation only.
+    default: 'false'
   pr-draft:
     description: Empty creates ready PRs; create drafts new PRs; always also converts managed ready PRs to draft on updates.
     default: ''
@@ -90,6 +93,7 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
         INPUT_CREATE_GITHUB_RELEASES: ${{ inputs.create-github-releases }}
         INPUT_PUSH_GIT_TAGS: ${{ inputs.push-git-tags }}
+        INPUT_ALLOW_CHANGELOG_SCRIPT: ${{ inputs.allow-changelog-script }}
         INPUT_PR_DRAFT: ${{ inputs.pr-draft }}
         INPUT_PREPARE: ${{ inputs.prepare }}
         INPUT_PUBLISH_SCRIPT: ${{ inputs.publish-script }}
@@ -121,6 +125,7 @@ runs:
         INPUT_PUBLISH_SCRIPT: ${{ inputs.publish-script }}
         INPUT_RELEASE_SCRIPT: ${{ inputs.release-script }}
         INPUT_BASE_BRANCH: ${{ inputs.base-branch }}
+        INPUT_ALLOW_CHANGELOG_SCRIPT: ${{ inputs.allow-changelog-script }}
         INPUT_PR_DRAFT: ${{ inputs.pr-draft }}
         INPUT_NPM_VERSION: ${{ inputs.npm-version }}
         INPUT_RUST_TOOLCHAIN: ${{ inputs.rust-toolchain }}
@@ -177,6 +182,7 @@ runs:
         INPUT_PREPARE: ${{ inputs.prepare }}
         INPUT_CREATE_GITHUB_RELEASES: ${{ inputs.create-github-releases }}
         INPUT_PUSH_GIT_TAGS: ${{ inputs.push-git-tags }}
+        INPUT_ALLOW_CHANGELOG_SCRIPT: ${{ inputs.allow-changelog-script }}
         INPUT_PR_DRAFT: ${{ inputs.pr-draft }}
         INPUT_BASE_BRANCH: ${{ inputs.base-branch }}
         INPUT_NPM_VERSION: ${{ inputs.npm-version }}

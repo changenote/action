@@ -16,7 +16,7 @@ class CommandHookMetadata(unittest.TestCase):
         self.assertEqual(set(self.action["inputs"]), {
             "version", "github-token", "base-branch", "commit-message", "pr-title",
             "publish-script", "release-script", "cli-path", "prepare",
-            "push-git-tags", "create-github-releases", "pr-draft",
+            "push-git-tags", "create-github-releases", "pr-draft", "allow-changelog-script",
             "node-version", "npm-version",
             "rust-toolchain", "uv-version",
         })

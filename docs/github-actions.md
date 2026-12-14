@@ -5,6 +5,7 @@ Choose an entry point for your workflow:
 | Goal | Guide |
 | --- | --- |
 | Install tools and publish tags and GitHub Releases | [Config-driven publication](#config-driven-github-publication) |
+| Configure version text and contributor links | [Changelog generators](#changelog-generators) |
 | Run project-owned publication scripts after a verified merge | [Root Action](#root-action-post-merge-commands) |
 | Validate the release commit in separate CI jobs | [External CI and artifacts](#external-ci-and-artifacts) |
 | Manage separate release operations and project tool setup | [Lower-level Actions](github-actions-reference.md) |
@@ -216,13 +217,50 @@ Use the same exact compatible CLI version for PR generation, inspection, and pub
 Keep changelog output enabled for GitHub Releases and standalone publication inspection.
 See the CLI [source-link rules](https://github.com/changenote/changenote/blob/main/docs/notes.md#automatic-commit-source-links) and [rollout limits](development.md#source-link-rollout).
 
+## Changelog generators
+
+Select `changelog.generator` in `.changenote/config.json`. Use one reviewed Action SHA and the same exact compatible CLI for all jobs, including checks.
+Published CLI `v0.15.0` does not support the new setting. Upgrade both tools before adding it.
+The CLI [changelog guide](https://github.com/changenote/changenote/blob/main/docs/changelogs.md) defines the generator contract.
+
+- Omit the setting for existing behavior. With a compatible CLI, `"native"` also selects the built-in sections, templates, and optional [commit links](#change-source-links).
+- For PR and contributor links, set `"generator": "github"` and `"source_repository": "https://github.com/owner/repo"` under `changelog`.
+  - Use the caller's repository. Root and `/manage-pr` check it against `GITHUB_REPOSITORY` and pass the selected base branch to the CLI.
+  - The CLI uses `gh api graphql` with the Action's token to look up merged PRs from note history. Missing data can leave credits incomplete. Check warnings and review the links.
+- For a custom Markdown body, use a command array. Review the command, its dependencies, and the trusted base branch before you set `allow-changelog-script: 'true'` on root or `/manage-pr`.
+  - The default is `'false'`. A config file cannot grant permission. Do not enable the command in contributor PR workflows.
+  - Supply the runtime and dependencies. The CLI runs the command once per nonempty generation in a temporary checkout of the base branch, not the caller's working directory.
+  - On Linux, the CLI passes only `PATH`, `TMPDIR`, `TEMP`, `TMP`, and `SystemRoot` if set, not the management token, registry credentials, or the full workflow environment. This is not a sandbox. Do not change project files or Git state.
+
+For example, save this script as `scripts/changelog.sh`:
+
+```bash
+set -euo pipefail
+jq -e '{releases: [.releases[] | {package, body: (
+  if .notes == [] then "Released with the fixed group."
+  else "### Highlights\n\n" + (.notes | map(.summary) | join("\n\n")) end
+)}]}'
+```
+
+Add `"changelog": {"generator": ["bash", "scripts/changelog.sh"]}` to the configuration and opt in as described above.
+The script receives raw notes for the batch as JSON on stdin. It must return JSON on stdout with one nonempty body per package, without the version heading.
+The CLI does not apply sections or templates to custom output. A failed command or invalid response stops PR generation without a fallback.
+
+With no pending releases or with `changelog.enabled: false`, neither lookup nor script runs.
+`status --include-note-sections` is an offline native preview. For enabled GitHub and custom generators, the PR shows the actual version entries from `release-notes`.
+Review the changelog files if details exceed the PR size limit. Regeneration can overwrite manual edits on the managed branch.
+
+The generator is independent of `publish-script` and `release-script`. It does not enable publication or change managed-merge routing.
+[Publication verification](github-actions-reference.md#release-tree-verification) uses the merged bodies without another lookup or command.
+A root invocation can separately generate a new PR for pending notes. Use `/inspect` and guarded `/publish` to retry only GitHub publication.
+
 ## Tool setup
 
 CLI installation needs access to uv distribution servers and PyPI, and a compatible wheel. See [CLI installation](development.md#cli-installation).
 
 Prepare for the configuration at the release parent, not just the current project. Historical releases can require different lockfile tools.
 
-Preparation needs network access even though version writes and publication replay use offline commands.
+Preparation needs network access. Lockfile synchronization uses offline commands during generation and publication replay.
 Do not rely on npm lifecycle scripts, uv project installation, or source builds during preparation.
 Configure private package credentials through the package manager's normal configuration.
 Do not depend on the Action's write token for dependency downloads.
@@ -258,6 +296,7 @@ Use separate jobs if downstream work must be independent of PR-management failur
 | `uv-version` | setup-uv default | uv for CLI installation and configured uv lockfiles. |
 | `commit-message` | `chore(release): version packages` | Generated release commit message. |
 | `pr-title` | `chore(release): version packages` | Managed PR title. |
+| `allow-changelog-script` | `false` | Set `true` only to run a trusted [changelog generator](#changelog-generators) during PR generation. |
 | `publish-script`, `release-script` | Empty | Trusted Bash scripts at a verified managed merge. |
 | `push-git-tags` | `false` | Generate and push local annotated tags. |
 | `create-github-releases` | `false` | Create Releases; requires explicit tags. |

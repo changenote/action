@@ -45,10 +45,59 @@ class SourceLinks(unittest.TestCase):
         return sha
 
     def assert_no_source_api(self):
+        self.assertNotIn("attribution_requests", self.f.state())
         self.assertFalse(any(
             "/commits/" in argument
             for call in self.f.state()["calls"] for argument in call
         ))
+
+    def test_generator_arguments_and_extraction_precede_branch_writes(self):
+        for generator in ("github", ["not-a-real-command"]):
+            with self.subTest(generator=generator):
+                if generator != "github":
+                    self.new_fixture()
+                f = self.f
+                calls = f.stub_generator_cli()
+                self.configure(generator=generator)
+                base = "release/1.x"
+                f.git("push", "origin", f"main:refs/heads/{base}")
+                f.env.update(INPUT_BASE_BRANCH=base, GITHUB_REF=f"refs/heads/{base}",
+                             GITHUB_EVENT_NAME="workflow_dispatch")
+                before = snapshot(f.remote)
+                if generator != "github":
+                    result, _ = f.action(ok=False)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("allow-changelog-script", result.stderr)
+                    self.assertEqual(calls.read_text().splitlines(), ["status"])
+                    self.assertEqual(snapshot(f.remote), before)
+                f.env["INPUT_ALLOW_CHANGELOG_SCRIPT"] = "true"
+                for failure in ("version", "mismatch", "release-notes"):
+                    f.env["FAIL_AT"] = failure
+                    result, _ = f.action(ok=False)
+                    self.assertNotEqual(result.returncode, 0, failure)
+                    self.assertEqual(snapshot(f.remote), before)
+                    self.assertEqual(f.state()["pulls"], [])
+                del f.env["FAIL_AT"]
+                calls.write_text("")
+                f.action()
+                version = (f"version --github-base {base}" if generator == "github"
+                           else "version --allow-changelog-script")
+                self.assertEqual(calls.read_text().splitlines()[-2:], [
+                    version, "release-notes --package=pkg --version 1.0.1",
+                ])
+                self.assertIn("## pkg@1.0.1\n\nGenerated text", f.state()["pulls"][0]["body"])
+
+    def test_github_repository_must_match_before_generation(self):
+        f = self.f
+        calls = f.stub_generator_cli()
+        self.configure(generator="github", source_repository="https://github.com/test/other")
+        before = snapshot(f.remote)
+        result, _ = f.action(ok=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("GITHUB_REPOSITORY", result.stderr)
+        self.assertEqual(calls.read_text().splitlines(), ["status"])
+        self.assertEqual(snapshot(f.remote), before)
+        self.assertEqual(f.state()["pulls"], [])
 
     def test_sources_match_pr_changelog_and_release_across_merge_modes(self):
         for index, mode in enumerate(("merge", "squash", "rebase")):
@@ -56,6 +105,7 @@ class SourceLinks(unittest.TestCase):
                 if index:
                     self.new_fixture()
                 f = self.f
+                f.env["INPUT_ALLOW_CHANGELOG_SCRIPT"] = "true"  # No new flags for native writers.
                 self.configure(note_template="{package}@{version} [{bump}]\n\n{summary}")
                 f.note("Fix output ([#7](https://github.com/test/repo/pull/7)).")
                 first = f.git("rev-parse", "HEAD")
@@ -128,6 +178,8 @@ class SourceLinks(unittest.TestCase):
         f.git("add", "--", "CHANGELOG.md")
         f.git("commit", "--amend", "--no-edit")
         f.git("push", "--force", "origin", "main")
+        # The current config cannot relax native verification of this release.
+        self.configure(generator="github")
         before = snapshot(f.remote)
         result, _ = f.action("publish", ok=False)
         self.assertNotEqual(result.returncode, 0)

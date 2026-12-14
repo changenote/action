@@ -87,6 +87,25 @@ checkout_work() {
   [[ ! -L .changenote/releases.json ]] || fail 'Action output paths cannot be symlinks: .changenote/releases.json'
 }
 
+# Read the configuration at the checked-out base or release parent, after status.
+changelog_generator() {
+  jq -er '
+    .changelog |
+    if .enabled == false then "native"
+    elif (.generator | type) == "array" then "script"
+    elif .generator == "github" then "github"
+    elif .generator == null or .generator == "native" then "native"
+    else error("Unknown changelog generator") end
+  ' .changenote/config.json
+}
+
+release_notes() {
+  local package_name version
+  package_name=$(jq -r '.package' <<< "$1")
+  version=$(jq -r '.version' <<< "$1")
+  "$cli" release-notes --package="$package_name" --version "$version"
+}
+
 stage_release() {
   local plan=$1 path directory lock component
   local paths=() unique=()

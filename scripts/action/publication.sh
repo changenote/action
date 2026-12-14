@@ -133,15 +133,20 @@ verify_publication_batch() {
   else
     fail 'Batch does not match the parent release plan.'
   fi
-  local generated='' profile expected_tree
-  local profiles=('' --no-lockfiles) options=()
+  local generated='' profile expected_tree generator
+  local profiles=('' --no-lockfiles) options=() replay=()
+  generator=$(changelog_generator)
+  if [[ $generator != native ]]; then
+    # All compatible writers must validate the same committed bodies, never regenerate them.
+    replay=(--replay-changelog-from "$release")
+  fi
   if [[ $legacy_batch == true ]]; then profiles+=(--legacy-output); fi
   expected_tree=$(git rev-parse "$release^{tree}")
   for profile in "${profiles[@]}"; do
     # Accept only complete known writer profiles, never mixed release output.
     git reset --hard "$parent"
     hide_pending_notes
-    options=()
+    options=("${replay[@]}")
     if [[ -n $profile ]]; then options+=("$profile"); fi
     if "$cli" version "${options[@]}" > "$temp/applied.json"; then
       # Only the batch-storage format differs between these known profiles.
@@ -204,13 +209,11 @@ prepare_publication_notes() {
   [[ -n $release ]] || return 0
   [[ $create_releases == true || $legacy_batch == true ]] || return 0
   # Validate every body before any remote writes, including later batch members.
-  local item package version index=0
+  local item index=0
   mkdir -p "$temp/notes"
   while IFS= read -r item; do
     index=$((index + 1))
-    package=$(jq -r '.package' <<< "$item")
-    version=$(jq -r '.version' <<< "$item")
-    "$cli" release-notes --package="$package" --version "$version" > "$temp/notes/$index.md"
+    release_notes "$item" > "$temp/notes/$index.md"
   done < <(jq -c '.[]' "$temp/batch.json")
 }
 

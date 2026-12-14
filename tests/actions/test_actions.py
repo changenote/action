@@ -112,6 +112,33 @@ class Actions(unittest.TestCase):
         values = dict(line.split("=", 1) for line in output.read_text().splitlines())
         return result, values
 
+    def stub_generator_cli(self):
+        """Exercise the Action protocol even with a pre-generator CLI on PATH."""
+        self.note()
+        calls = self.top / "cli-calls"
+        self.env.update(CLI_CALLS=str(calls), PLAN=self.cli("status"))
+        binary = self.bin / "changenote"
+        binary.write_text("""#!/usr/bin/env bash
+set -eu
+printf '%s\\n' "$*" >> "$CLI_CALLS"
+case $1 in
+  status) echo "$PLAN" ;;
+  version)
+    [[ ${FAIL_AT:-} != version ]] || exit 1
+    rm .changenote/fix.md
+    echo 1.0.1 > VERSION
+    printf '## 1.0.1\\n\\nGenerated text\\n' > CHANGELOG.md
+    if [[ ${FAIL_AT:-} == mismatch ]]; then echo '[]'; else echo "$PLAN"; fi
+    ;;
+  release-notes)
+    [[ ${FAIL_AT:-} != release-notes ]] || exit 1
+    tail -n +3 CHANGELOG.md
+    ;;
+  *) exit 1 ;;
+esac
+""")
+        return calls
+
     def assert_output_paths(self, actual, required):
         # Both supported writers have the same outputs except saved batch storage.
         required = set(required) - {".changenote/releases.json"}
