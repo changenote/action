@@ -1,4 +1,4 @@
-# Action change notes
+# Action changenotes
 
 This directory manages the `action` package, not the changenote CLI.
 
