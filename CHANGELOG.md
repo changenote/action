@@ -1,3 +1,9 @@
+## 0.6.0
+
+### Minor Changes
+
+- Support structured changenote settings for additional version files, linked groups, and changelog generators while keeping existing configurations compatible.
+
 ## 0.5.0
 
 ### Minor Changes
