@@ -87,6 +87,21 @@ class ReleaseEnvironment(unittest.TestCase):
         self.assertTrue(calls[0].endswith("/repository/web"), calls)
         self.assertEqual(calls[2], "install --ignore-scripts --no-audit --no-fund")
 
+    def test_structured_additional_files_only_prepare_active_packages(self):
+        f = self.fixture
+        f.stub_generator_cli()
+        f.npm_project()
+        (f.repo / "other").mkdir()
+        (f.repo / "other/pyproject.toml").write_text('[project]\nname="other"\nversion="1.0.0"\n')
+        (f.repo / "other/uv.lock").write_text("unused")
+        self.configure({"packages": {
+            "pkg": {"path": ".", "version_file": "VERSION", "additional_version_files": ["package.json"]},
+            "other": {"path": "other", "version_file": "pyproject.toml"},
+        }})
+        self.save()
+        _, values = self.run_environment()
+        self.assertEqual(values, {"cargo": "false", "npm": "true", "uv": "false", "pr-environment-ready": "true"})
+
     def test_shared_workspace_lockfile_is_prepared_once(self):
         repo = self.fixture.repo
         for name in ("a", "b"):

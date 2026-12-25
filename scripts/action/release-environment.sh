@@ -24,6 +24,7 @@ inspect_environment() {
   fi
   "$cli" status > "$temp/environment-plan.json"
   if [[ ${2:-all} == consumed ]]; then restore_pending_notes; fi
+  version_source_paths .changenote/config.json "$temp/environment-plan.json" > "$temp/environment-paths"
   while IFS= read -r -d '' path; do
     case ${path##*/} in
       Cargo.toml) lock=Cargo.lock; tool=cargo ;;
@@ -61,11 +62,7 @@ inspect_environment() {
       [[ $directory != . ]] || break
       directory=$(dirname -- "$directory")
     done
-  done < <(jq -j --slurpfile config .changenote/config.json '
-    [.[] | $config[0].packages[.package] | .path as $directory |
-      (.version_file, (.version_outputs // [])[]) |
-      ($directory + "/" + . | split("/") | map(select(. != "." and . != "")) | join("/"))]
-    | unique[] + "\u0000"' "$temp/environment-plan.json")
+  done < "$temp/environment-paths"
 }
 
 if [[ $operation != manage-pr ]]; then

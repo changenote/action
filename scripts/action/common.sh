@@ -91,10 +91,13 @@ checkout_work() {
 changelog_generator() {
   jq -er '
     .changelog |
-    if .enabled == false then "native"
+    if .enabled == false or .generator == null then "native"
     elif (.generator | type) == "array" then "script"
-    elif .generator == "github" then "github"
-    elif .generator == null or .generator == "native" then "native"
+    elif (.generator | type) == "object" then
+      .generator.type |
+      if . == "native" or . == "github" or . == "script" then .
+      else error("Unknown changelog generator") end
+    elif .generator == "github" or .generator == "native" then .generator
     else error("Unknown changelog generator") end
   ' .changenote/config.json
 }
@@ -106,6 +109,33 @@ release_notes() {
   "$cli" release-notes --package="$package_name" --version "$version"
 }
 
+# Discovery reads all packages before CLI validation. Preparation and staging
+# pass a release plan to restrict paths to the active packages.
+version_source_paths() {
+  jq -j --slurpfile plan "${2:-/dev/null}" '
+    def relative:
+      type == "string" and length > 0 and
+      (startswith("/") | not) and (index("\u0000") == null) and
+      (split("/") | all(. != ".."));
+    def additional_files:
+      if has("additional_version_files") and has("version_outputs") then
+        error("Use only one additional version file setting per package")
+      elif has("additional_version_files") then .additional_version_files
+      elif has("version_outputs") then .version_outputs
+      else [] end;
+    [
+      (if $plan == [] then .packages[] else $plan[0][] as $item | .packages[$item.package] end) |
+      additional_files as $files |
+      if ($files | type) != "array" then error("Additional version files must be an array")
+      elif (.path | relative) and (.version_file | relative) and all($files[]; relative)
+      then . else error("Version sources must be relative file paths") end |
+      .path as $directory |
+      (.version_file, $files[]) |
+      ($directory + "/" + . | split("/") | map(select(. != "." and . != "")) | join("/"))
+    ] | unique[] + "\u0000"
+  ' "$1"
+}
+
 stage_release() {
   local plan=$1 path directory lock component
   local paths=() unique=()
@@ -114,6 +144,7 @@ stage_release() {
     paths+=(.changenote/releases.json)
   fi
   local -A seen=()
+  version_source_paths .changenote/config.json "$plan" > "$plan.paths"
   while IFS= read -r -d '' path; do
     paths+=("$path")
     case ${path##*/} in
@@ -131,11 +162,7 @@ stage_release() {
       [[ $directory != . ]] || break
       directory=$(dirname -- "$directory")
     done
-  done < <(jq -j --slurpfile config .changenote/config.json \
-    '[.[] | $config[0].packages[.package] | .path as $directory |
-      (.version_file, (.version_outputs // [])[]) |
-      ($directory + "/" + . | split("/") | map(select(. != "." and . != "")) | join("/"))]
-      | unique[] + "\u0000"' "$plan")
+  done < "$plan.paths"
   while IFS= read -r -d '' path; do
     paths+=("$path")
   done < <(jq -j --slurpfile config .changenote/config.json \

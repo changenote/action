@@ -106,10 +106,10 @@ jq -n --arg release "$release" --arg parent "$parent" --argjson file_free "$file
                             "release": release, "parent": parent, "file_free": not saved,
                         })
 
-    def test_additional_version_source_change_is_a_candidate(self):
+    def mirror_change(self, **settings):
         config = self.root / ".changenote/config.json"
         config.write_text(json.dumps({"packages": {"pkg": {
-            "path": ".", "version_file": "VERSION", "version_outputs": ["mirror/VERSION"],
+            "path": ".", "version_file": "VERSION", **settings,
         }}}))
         (self.root / "mirror").mkdir()
         (self.root / "mirror/VERSION").write_text("1.0.0\n")
@@ -118,11 +118,41 @@ jq -n --arg release "$release" --arg parent "$parent" --argjson file_free "$file
         parent = self.commit()
         note.unlink()
         (self.root / "mirror/VERSION").write_text("9.0.0\n")
-        release = self.commit()
+        return self.commit(), parent
+
+    def test_additional_version_source_change_is_a_candidate(self):
+        release, parent = self.mirror_change(version_outputs=["mirror/VERSION"])
         expected = {"release": release, "parent": parent, "file_free": True}
         self.assertEqual(self.select(), expected)
         with contextlib.chdir(self.root):
             self.assertEqual(routing.release_candidate(release, parent), expected)
+
+    def test_structured_mirror_change_uses_the_parent_configuration(self):
+        release, parent = self.mirror_change(additional_version_files=["mirror/VERSION"])
+        (self.root / ".changenote/config.json").write_text("{}")
+        self.commit()
+        expected = {"release": release, "parent": parent, "file_free": True}
+        self.assertEqual(self.select(), expected)
+        with contextlib.chdir(self.root):
+            self.assertEqual(routing.release_candidate(release, parent), expected)
+
+    def test_conflicting_mirror_settings_fail_both_selectors(self):
+        release, parent = self.mirror_change(additional_version_files=[], version_outputs=[])
+        self.assertIn("Use only one additional version file setting", self.select(ok=False))
+        with contextlib.chdir(self.root), self.assertRaisesRegex(ValueError, "Use only one"):
+            routing.release_candidate(release, parent)
+
+    def test_invalid_mirror_list_fails_both_selectors(self):
+        release, parent = self.mirror_change(additional_version_files="mirror/VERSION")
+        self.assertIn("Additional version files must be an array", self.select(ok=False))
+        with contextlib.chdir(self.root), self.assertRaisesRegex(ValueError, "must be an array"):
+            routing.release_candidate(release, parent)
+
+    def test_empty_mirror_cannot_select_a_package_directory(self):
+        release, parent = self.mirror_change(path="mirror", additional_version_files=[""])
+        self.assertIn("relative file paths", self.select(ok=False))
+        with contextlib.chdir(self.root), self.assertRaisesRegex(ValueError, "relative file paths"):
+            routing.release_candidate(release, parent)
 
     def test_historical_batch_and_migration_deletion(self):
         parent = self.release()

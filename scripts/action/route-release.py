@@ -32,7 +32,14 @@ def version_sources_changed(commit, parent):
     config = json.loads(command("git", "show", parent + ":.changenote/config.json"))
     files = []
     for package in config["packages"].values():
-        for source in (package["version_file"], *package.get("version_outputs", [])):
+        if "additional_version_files" in package and "version_outputs" in package:
+            raise ValueError("Use only one additional version file setting per package")
+        outputs = package.get("additional_version_files", package.get("version_outputs", []))
+        if not isinstance(outputs, list):
+            raise ValueError("Additional version files must be an array")
+        for source in (package["version_file"], *outputs):
+            if not isinstance(source, str) or not source:
+                raise ValueError("Version sources must be relative file paths")
             path = PurePosixPath(package["path"], source)
             if path.is_absolute() or ".." in path.parts or not path.parts:
                 raise ValueError("Version sources must be relative file paths")

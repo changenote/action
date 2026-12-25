@@ -115,6 +115,7 @@ Yanks and asset removal require separate maintainer authorization.
 
 Enable `push-git-tags: 'true'` and `create-github-releases: 'true'` for PR management and full built-in GitHub publication.
 Keep package settings in `.changenote/config.json`. Select workflow behavior and tool versions with Action inputs.
+Before adopting [structured CLI settings](migration.md#structured-cli-settings), upgrade both the Action and CLI.
 Use `/setup`, `/prepare`, `/manage-pr`, `/inspect`, and `/publish` for separate stages.
 
 ## Minimal workflow
@@ -210,7 +211,8 @@ Use `always` if even an update with no generated changes must return the PR to d
 
 ## Change source links
 
-To include commit links, use the published CLI with `version: 'v0.13.0'` and set `changelog.source_repository` in `.changenote/config.json` to a canonical `https://github.com/<owner>/<repo>` URL.
+To include commit links, set `changelog.source_repository_url` to a canonical `https://github.com/<owner>/<repo>` URL.
+For older CLIs such as `v0.13.0`, use `changelog.source_repository` instead.
 These commits identify note edits, not necessarily the complete implementation. Include PR links explicitly.
 
 Use the same exact compatible CLI version for PR generation, inspection, and publication.
@@ -220,11 +222,12 @@ See the CLI [source-link rules](https://github.com/changenote/changenote/blob/ma
 ## Changelog generators
 
 Select `changelog.generator` in `.changenote/config.json`. Use one reviewed Action SHA and the same exact compatible CLI for all jobs, including checks.
-Published CLI `v0.15.0` does not support the new setting. Upgrade both tools before adding it.
+Use [structured settings](migration.md#structured-cli-settings) with a compatible CLI. CLI `v0.17.0` accepts only the legacy forms below. CLI `v0.15.0` does not support generators.
 The CLI [changelog guide](https://github.com/changenote/changenote/blob/main/docs/changelogs.md) defines the generator contract.
 
-- Omit the setting for existing behavior. With a compatible CLI, `"native"` also selects the built-in sections, templates, and optional [commit links](#change-source-links).
-- For PR and contributor links, set `"generator": "github"` and `"source_repository": "https://github.com/owner/repo"` under `changelog`.
+- Omit the setting or use `"generator": {"type": "native"}` for built-in sections, templates, and optional [commit links](#change-source-links). The legacy value is `"native"`.
+- For PR and contributor links, set `"generator": {"type": "github"}` and `"source_repository_url": "https://github.com/owner/repo"` under `changelog`.
+  - The legacy form uses `"generator": "github"` and `"source_repository"`.
   - Use the caller's repository. Root and `/manage-pr` check it against `GITHUB_REPOSITORY` and pass the selected base branch to the CLI.
   - The CLI uses `gh api graphql` with the Action's token to look up merged PRs from note history. Missing data can leave credits incomplete. Check warnings and review the links.
 - For a custom Markdown body, use a command array. Review the command, its dependencies, and the trusted base branch before you set `allow-changelog-script: 'true'` on root or `/manage-pr`.
@@ -242,7 +245,8 @@ jq -e '{releases: [.releases[] | {package, body: (
 )}]}'
 ```
 
-Add `"changelog": {"generator": ["bash", "scripts/changelog.sh"]}` to the configuration and opt in as described above.
+Under `changelog`, set `"generator": {"type": "script", "command": ["bash", "scripts/changelog.sh"]}` and opt in as described above.
+The legacy form is `"generator": ["bash", "scripts/changelog.sh"]`.
 The script receives raw notes for the batch as JSON on stdin. It must return JSON on stdout with one nonempty body per package, without the version heading.
 The CLI does not apply sections or templates to custom output. A failed command or invalid response stops PR generation without a fallback.
 
@@ -259,6 +263,8 @@ A root invocation can separately generate a new PR for pending notes. Use `/insp
 CLI installation needs access to uv distribution servers and PyPI, and a compatible wheel. See [CLI installation](development.md#cli-installation).
 
 Prepare for the configuration at the release parent, not just the current project. Historical releases can require different lockfile tools.
+The Action prepares and stages `Cargo.lock`, `uv.lock`, and `package-lock.json` for primary and additional version files.
+Do not use a `package.json` owned by `pnpm-lock.yaml` or `bun.lock` for automated releases with this Action. It can select an ancestor npm lockfile instead. Caller-owned preparation alone does not change which files the Action stages.
 
 Preparation needs network access. Lockfile synchronization uses offline commands during generation and publication replay.
 Do not rely on npm lifecycle scripts, uv project installation, or source builds during preparation.
@@ -330,7 +336,7 @@ Read outputs only after a successful Action step, except documented failure repo
 Use [the external CI workflow](https://github.com/changenote/example/blob/main/examples/actions/external-ci.yml) when external CI must validate the selected commit.
 Adapt this single-package template to your repository.
 
-Its single package configuration needs no new fields:
+The example uses the legacy `version_outputs` key. With [structured settings](migration.md#structured-cli-settings), replace it with `additional_version_files`. Both forms use paths relative to the package directory:
 
 ```json
 {

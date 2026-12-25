@@ -46,8 +46,9 @@ version_args=()
 case $generator in
   github)
     jq -e --arg repo "$GITHUB_REPOSITORY" '
-      (.changelog.source_repository | ascii_downcase) == ("https://github.com/" + ($repo | ascii_downcase))
-    ' .changenote/config.json >/dev/null || fail 'GitHub changelog source_repository must match GITHUB_REPOSITORY.'
+      .changelog |
+      ((.source_repository_url // .source_repository) | ascii_downcase) == ("https://github.com/" + ($repo | ascii_downcase))
+    ' .changenote/config.json >/dev/null || fail 'GitHub changelog repository URL must match GITHUB_REPOSITORY.'
     version_args+=(--github-base "$base")
     ;;
   script)
@@ -60,7 +61,8 @@ details="$temp/plan.json"
 detail_args=()
 if [[ $generator == native ]]; then detail_args+=(--include-note-sections); fi
 # Do not impose UTF-8 note paths on historical configurations without linked groups.
-if jq -e '(.linked // []) | length > 0' .changenote/config.json >/dev/null; then
+if jq -e '((.linked // []) | length > 0) or any(.release.version_groups[]?; .mode == "linked")' \
+  .changenote/config.json >/dev/null; then
   detail_args+=(--include-note-paths)
 fi
 if [[ ${#detail_args[@]} -gt 0 ]]; then
