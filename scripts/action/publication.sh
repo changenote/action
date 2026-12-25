@@ -50,19 +50,7 @@ is_release_note() {
 version_sources_changed() {
   local path
   git show "$parent:.changenote/config.json" > "$temp/candidate-config" || fail 'Cannot read release configuration.'
-  jq -j '
-    def relative:
-      type == "string" and length > 0 and
-      (startswith("/") | not) and (contains("\u0000") | not) and
-      (split("/") | all(. != ".."));
-    .packages[] |
-    if (.path | relative) and (.version_file | relative) and
-       ((.version_outputs // []) | type == "array" and all(.[]; relative))
-    then . else error("Version sources must be relative file paths") end |
-    .path as $directory |
-    (.version_file, (.version_outputs // [])[]) |
-    ($directory + "/" + . | split("/") | map(select(. != "" and . != ".")) | join("/")) + "\u0000"
-  ' "$temp/candidate-config" > "$temp/candidate-version-paths" || fail 'Cannot read release version sources.'
+  version_source_paths "$temp/candidate-config" > "$temp/candidate-version-paths" || fail 'Cannot read release version sources.'
   [[ -s $temp/candidate-version-paths ]] || fail 'Release configuration has no version sources.'
   while IFS= read -r -d '' path; do
     git --literal-pathspecs diff --name-only -z "$parent" "$commit" -- "$path" \

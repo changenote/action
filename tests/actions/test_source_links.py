@@ -25,7 +25,9 @@ class SourceLinks(unittest.TestCase):
         f = self.f
         path = f.repo / ".changenote/config.json"
         config = json.loads(path.read_text())
-        config["changelog"] = {"source_repository": REPOSITORY, **controls}
+        if "source_repository_url" not in controls:
+            controls.setdefault("source_repository", REPOSITORY)
+        config["changelog"] = controls
         path.write_text(json.dumps(config))
         f.commit("source configuration")
         f.git("push", "origin", "main")
@@ -52,19 +54,24 @@ class SourceLinks(unittest.TestCase):
         ))
 
     def test_generator_arguments_and_extraction_precede_branch_writes(self):
-        for generator in ("github", ["not-a-real-command"]):
-            with self.subTest(generator=generator):
-                if generator != "github":
+        for index, (kind, settings) in enumerate((
+            ("github", {"generator": "github"}),
+            ("script", {"generator": ["not-a-real-command"]}),
+            ("github", {"generator": {"type": "github"}, "source_repository_url": "https://github.com/TEST/Repo"}),
+            ("script", {"generator": {"type": "script", "command": ["not-a-real-command"]}}),
+        )):
+            with self.subTest(settings=settings):
+                if index:
                     self.new_fixture()
                 f = self.f
                 calls = f.stub_generator_cli()
-                self.configure(generator=generator)
+                self.configure(**settings)
                 base = "release/1.x"
                 f.git("push", "origin", f"main:refs/heads/{base}")
                 f.env.update(INPUT_BASE_BRANCH=base, GITHUB_REF=f"refs/heads/{base}",
                              GITHUB_EVENT_NAME="workflow_dispatch")
                 before = snapshot(f.remote)
-                if generator != "github":
+                if kind == "script":
                     result, _ = f.action(ok=False)
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn("allow-changelog-script", result.stderr)
@@ -80,24 +87,44 @@ class SourceLinks(unittest.TestCase):
                 del f.env["FAIL_AT"]
                 calls.write_text("")
                 f.action()
-                version = (f"version --github-base {base}" if generator == "github"
+                version = (f"version --github-base {base}" if kind == "github"
                            else "version --allow-changelog-script")
                 self.assertEqual(calls.read_text().splitlines()[-2:], [
                     version, "release-notes --package=pkg --version 1.0.1",
                 ])
                 self.assertIn("## pkg@1.0.1\n\nGenerated text", f.state()["pulls"][0]["body"])
 
+    def test_only_linked_groups_request_note_paths(self):
+        f = self.f
+        calls = f.stub_generator_cli()
+        path = f.repo / ".changenote/config.json"
+        config = json.loads(path.read_text())
+        (f.repo / "peer").mkdir()
+        (f.repo / "peer/VERSION").write_text("1.0.0\n")
+        config["packages"]["peer"] = {"path": "peer", "version_file": "VERSION"}
+        for mode in ("fixed", "linked"):
+            with self.subTest(mode=mode):
+                config["release"] = {"version_groups": [{"mode": mode, "packages": ["pkg", "peer"]}]}
+                path.write_text(json.dumps(config))
+                self.configure(generator={"type": "github"})
+                calls.write_text("")
+                f.action()
+                self.assertEqual("status --include-note-paths" in calls.read_text().splitlines(), mode == "linked")
+
     def test_github_repository_must_match_before_generation(self):
         f = self.f
         calls = f.stub_generator_cli()
-        self.configure(generator="github", source_repository="https://github.com/test/other")
-        before = snapshot(f.remote)
-        result, _ = f.action(ok=False)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("GITHUB_REPOSITORY", result.stderr)
-        self.assertEqual(calls.read_text().splitlines(), ["status"])
-        self.assertEqual(snapshot(f.remote), before)
-        self.assertEqual(f.state()["pulls"], [])
+        for key in ("source_repository", "source_repository_url"):
+            with self.subTest(key=key):
+                self.configure(generator="github", **{key: "https://github.com/test/other"})
+                before = snapshot(f.remote)
+                calls.write_text("")
+                result, _ = f.action(ok=False)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("GITHUB_REPOSITORY", result.stderr)
+                self.assertEqual(calls.read_text().splitlines(), ["status"])
+                self.assertEqual(snapshot(f.remote), before)
+                self.assertEqual(f.state()["pulls"], [])
 
     def test_sources_match_pr_changelog_and_release_across_merge_modes(self):
         for index, mode in enumerate(("merge", "squash", "rebase")):

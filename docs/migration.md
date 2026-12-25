@@ -5,6 +5,19 @@ The Rust CLI and its crates.io and PyPI publication belong to `changenote/change
 The repositories have independent versions and commit SHAs.
 The Action `version` input selects a published CLI, not the Action release.
 
+## Structured CLI settings
+
+Existing configurations still work. The Action does not rewrite `.changenote/config.json`.
+
+1. Pin a reviewed Action revision and the same compatible CLI in every job **before** migrating. PyPI CLI `0.17.0` and Action `01644bd` each require the old format.
+2. Follow the [CLI migration table](https://github.com/changenote/changenote/blob/main/docs/configuration.md#migrate-to-structured-settings). Use one name per setting. Move all fixed and linked groups together.
+3. Compare `changenote status` and PR check results before and after the change. Review the Release PR for the expected linked baseline, version files, lockfiles, and changelog entries.
+
+`check.base_ref` does not change the Action's `base-branch` or override the required `since` input for `/check`.
+The CLI applies file filters and paused packages. A script generator still requires [explicit permission](github-actions.md#changelog-generators).
+
+For rollback, restore the old settings before downgrading tools. Keep a compatible Action and CLI for inspection and retries of existing releases: replay reads the release parent's configuration, not today's settings.
+
 ## File-free release identity
 
 New CLI releases do not save `.changenote/releases.json`. Historical metadata-only batches remain supported. Note-bearing historical batches require complete existing publication.

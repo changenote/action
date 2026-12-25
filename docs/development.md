@@ -55,6 +55,18 @@ Use `version: 'v0.13.0'` for reproducible checks of the current integration fixt
 Older PyPI CLI `0.9.2` does not support these features.
 Do not skip tests or use a different registry as a silent fallback.
 
+## Structured configuration checks
+
+PyPI CLI `0.17.0` accepts legacy settings only. The standard suites also exercise structured paths, generator arguments, and release discovery with local fixtures.
+To run the real [structured configuration](migration.md#structured-cli-settings) scenarios, put a trusted CLI with that support on `PATH` and run:
+
+```sh
+uv run --no-project python -m unittest discover -s tests/actions -p structured_config_integration.py -v
+```
+
+This suite repeats the generator checks below with structured settings. It also verifies PR file filters, linked baselines, additional version files, lockfiles, and retries after a configuration change.
+Run both formats with the same CLI before rollout.
+
 ## Generator integration checks
 
 The standard suite tests Action routing, PR body extraction, failure handling, and writer flags with a CLI test double as well as the existing real CLI fixtures.
