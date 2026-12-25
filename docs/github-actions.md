@@ -222,7 +222,7 @@ See the CLI [source-link rules](https://github.com/changenote/changenote/blob/ma
 ## Changelog generators
 
 Select `changelog.generator` in `.changenote/config.json`. Use one reviewed Action SHA and the same exact compatible CLI for all jobs, including checks.
-Use [structured settings](migration.md#structured-cli-settings) with a compatible CLI. CLI `v0.17.0` accepts only the legacy forms below. CLI `v0.15.0` does not support generators.
+[Structured settings](migration.md#structured-cli-settings) require Action v0.6.0 or later and CLI v0.18.0 or later. CLI v0.17.0 accepts only the legacy forms below.
 The CLI [changelog guide](https://github.com/changenote/changenote/blob/main/docs/changelogs.md) defines the generator contract.
 
 - Omit the setting or use `"generator": {"type": "native"}` for built-in sections, templates, and optional [commit links](#change-source-links). The legacy value is `"native"`.

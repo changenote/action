@@ -9,7 +9,7 @@ The Action `version` input selects a published CLI, not the Action release.
 
 Existing configurations still work. The Action does not rewrite `.changenote/config.json`.
 
-1. Pin a reviewed Action revision and the same compatible CLI in every job **before** migrating. PyPI CLI `0.17.0` and Action `01644bd` each require the old format.
+1. Pin a reviewed commit from [Action v0.6.0](https://github.com/changenote/action/releases/tag/v0.6.0) or later and use [CLI v0.18.0](https://github.com/changenote/changenote/releases/tag/v0.18.0) or later in every job **before** migrating. For example, set `version: 'v0.18.0'` to select that CLI.
 2. Follow the [CLI migration table](https://github.com/changenote/changenote/blob/main/docs/configuration.md#migrate-to-structured-settings). Use one name per setting. Move all fixed and linked groups together.
 3. Compare `changenote status` and PR check results before and after the change. Review the Release PR for the expected linked baseline, version files, lockfiles, and changelog entries.
 

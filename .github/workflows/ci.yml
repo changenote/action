@@ -40,4 +40,6 @@ jobs:
       - name: Check Action release plan
         run: changenote status
       - run: uv run --no-project python -m unittest discover -s tests/actions -v
+      - name: Test legacy and structured configuration with the published CLI
+        run: uv run --no-project python -m unittest discover -s tests/actions -p '*_integration.py' -v
       - run: uv run --no-project --with pyyaml python -m unittest discover -s tests/action_metadata -v

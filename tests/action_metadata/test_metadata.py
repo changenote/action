@@ -30,8 +30,12 @@ class Metadata(unittest.TestCase):
         install = next(step for step in steps if step.get("name") == "Install changenote CLI")
         self.assertEqual(install["env"], {"INPUT_VERSION": "latest"})
         self.assertEqual(install["run"], "bash scripts/action/install-cli.sh")
-        for suite in ("actions", "action_metadata"):
-            test = next(step for step in steps if f"-s tests/{suite} -v" in step.get("run", ""))
+        for args in (
+            "-s tests/actions -v",
+            "-s tests/actions -p '*_integration.py' -v",
+            "-s tests/action_metadata -v",
+        ):
+            test = next(step for step in steps if args in step.get("run", ""))
             self.assertLess(steps.index(install), steps.index(test))
         self.assertNotIn("cargo build", str(steps))
         self.assertNotIn("-ignore", str(steps))
