@@ -68,7 +68,8 @@ Before enabling file-free CLI releases, follow the [migration order](docs/migrat
 ## CLI and project setup
 
 Every Action accepts `version`, which defaults to the latest stable CLI from PyPI.
-For repeatable runs, use an exact stable version with a required `v` prefix, such as `v0.13.0`.
+For repeatable runs, use an exact stable version with a required `v` prefix, such as `v0.18.0`.
+[Structured settings](docs/migration.md#structured-cli-settings) require Action v0.6.0 or later and CLI v0.18.0 or later.
 The Action's own release version in `VERSION` is independent of the CLI, and an Action SHA does not pin CLI `latest`.
 Installation needs network access and a compatible prebuilt wheel, with no Rust or source-build fallback.
 

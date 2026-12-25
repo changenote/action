@@ -10,7 +10,7 @@ Consumer workflow templates and their checks are in [changenote/example](https:/
 
 ## CLI installation
 
-The `version` input selects the CLI, not the Action release. For repeatable runs, use an exact stable version with the required `v` prefix, such as `v0.9.2`.
+The `version` input selects the CLI, not the Action release. For repeatable runs, use an exact stable version with the required `v` prefix, such as `v0.18.0`.
 
 From the Action repository root, install the latest stable CLI with uv:
 
@@ -20,7 +20,7 @@ export PATH="$(uv tool dir --bin):$PATH"
 changenote --version
 ```
 
-For an exact version, use `uv tool install --no-config --no-build --default-index https://pypi.org/simple 'changenote==0.9.2'`.
+For an exact version, use `uv tool install --no-config --no-build --default-index https://pypi.org/simple 'changenote==0.18.0'`.
 Put the trusted executable on `PATH` for local tests.
 
 Action installations need access to uv distribution servers and PyPI, and a compatible prebuilt wheel.
@@ -42,6 +42,7 @@ actionlint
 zizmor --offline .github/ action.yml setup/action.yml prepare/action.yml check/action.yml manage-pr/action.yml inspect/action.yml publish/action.yml
 changenote status
 uv run --no-project python -m unittest discover -s tests/actions -v
+uv run --no-project python -m unittest discover -s tests/actions -p '*_integration.py' -v
 uv run --no-project --with pyyaml python -m unittest discover -s tests/action_metadata -v
 ```
 
@@ -50,15 +51,13 @@ These tests run locally without hosted publication. Include Rust for the Cargo l
 ## Published CLI compatibility
 
 PyPI and crates.io can publish different CLI versions. Check PyPI for Action compatibility.
-Published PyPI CLI `0.13.0` supports Swift `.xcconfig` version files and `changelog.source_repository`.
-Use `version: 'v0.13.0'` for reproducible checks of the current integration fixtures.
-Older PyPI CLI `0.9.2` does not support these features.
+CI installs the latest stable PyPI CLI and tests both legacy and structured settings.
+Use CLI `0.18.0` to reproduce the first release with structured settings. CLI `0.17.0` requires the legacy forms.
 Do not skip tests or use a different registry as a silent fallback.
 
 ## Structured configuration checks
 
-PyPI CLI `0.17.0` accepts legacy settings only. The standard suites also exercise structured paths, generator arguments, and release discovery with local fixtures.
-To run the real [structured configuration](migration.md#structured-cli-settings) scenarios, put a trusted CLI with that support on `PATH` and run:
+To run only the [structured configuration](migration.md#structured-cli-settings) scenarios, put CLI `0.18.0` or later on `PATH` and run:
 
 ```sh
 uv run --no-project python -m unittest discover -s tests/actions -p structured_config_integration.py -v
@@ -69,16 +68,13 @@ Run both formats with the same CLI before rollout.
 
 ## Generator integration checks
 
-The standard suite tests Action routing, PR body extraction, failure handling, and writer flags with a CLI test double as well as the existing real CLI fixtures.
-Published CLI `0.15.0` supports the existing fixtures, not `changelog.generator`.
-For [changelog generator](github-actions.md#changelog-generators) changes, also put a trusted generator-capable CLI on `PATH`.
-Run both standard suites above and this additional suite from the Action root:
+To run only the legacy [changelog generator](github-actions.md#changelog-generators) scenarios with the same CLI:
 
 ```sh
 uv run --no-project python -m unittest discover -s tests/actions -p generator_integration.py -v
 ```
 
-This suite uses the real generator and replay commands, local Git repositories, a test script, and mocked GitHub requests. It does not install an unreleased CLI or change CI pins.
+Both integration suites use the real generator and replay commands, local Git repositories, a test script, and mocked GitHub requests.
 
 Before rollout, maintainers must verify the CLI and Action together in an authorized test repository.
 Check token access, branch selection, co-author links, the script runtime, the reviewed PR and Release text, and a publication retry without the generator.
