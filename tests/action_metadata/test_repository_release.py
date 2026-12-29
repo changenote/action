@@ -47,6 +47,7 @@ class RepositoryRelease(unittest.TestCase):
         for name, step in actions.items():
             metadata = read_yaml(ROOT / name / "action.yml")
             self.assertTrue(set(step.get("with", {})).issubset(metadata["inputs"]))
+            self.assertNotIn("version", step.get("with", {}))
             self.assertNotIn("run", step)
         self.assertEqual(actions["./"]["with"], {"base-branch": "main", "push-git-tags": "true", "create-github-releases": "true"})
         self.assertEqual(actions["./"]["if"], "github.event_name == 'push'")

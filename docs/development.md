@@ -10,18 +10,15 @@ Consumer workflow templates and their checks are in [changenote/example](https:/
 
 ## CLI installation
 
-The `version` input selects the CLI, not the Action release. For repeatable runs, use an exact stable version with the required `v` prefix, such as `v0.18.0`.
-
-From the Action repository root, install the latest stable CLI with uv:
+The `version` input selects the CLI, not the Action release.
+CI tests the latest stable CLI from PyPI.
+Before local tests, use uv to install or update the CLI:
 
 ```sh
-uv tool install --no-config --no-build --default-index https://pypi.org/simple --prerelease disallow changenote
+uv tool install --upgrade --no-config --no-build --default-index https://pypi.org/simple --prerelease disallow changenote
 export PATH="$(uv tool dir --bin):$PATH"
 changenote --version
 ```
-
-For an exact version, use `uv tool install --no-config --no-build --default-index https://pypi.org/simple 'changenote==0.18.0'`.
-Put the trusted executable on `PATH` for local tests.
 
 Action installations need access to uv distribution servers and PyPI, and a compatible prebuilt wheel.
 For same-job reuse, follow the [Setup instructions](github-actions-reference.md#cli-setup).
@@ -51,13 +48,12 @@ These tests run locally without hosted publication. Include Rust for the Cargo l
 ## Published CLI compatibility
 
 PyPI and crates.io can publish different CLI versions. Check PyPI for Action compatibility.
-CI installs the latest stable PyPI CLI and tests both legacy and structured settings.
-Use CLI `0.18.0` to reproduce the first release with structured settings. CLI `0.17.0` requires the legacy forms.
+CI tests both legacy and structured settings with the same CLI.
 Do not skip tests or use a different registry as a silent fallback.
 
 ## Structured configuration checks
 
-To run only the [structured configuration](migration.md#structured-cli-settings) scenarios, put CLI `0.18.0` or later on `PATH` and run:
+To run only the [structured configuration](migration.md#structured-cli-settings) scenarios, use the [CLI installed above](#cli-installation):
 
 ```sh
 uv run --no-project python -m unittest discover -s tests/actions -p structured_config_integration.py -v
@@ -165,7 +161,7 @@ Hosted tools, token scopes, branch rules, and publication still need a separatel
 
 ## Source-link rollout
 
-For `changelog.source_repository`, run the Action test suites with a compatible CLI on `PATH`. Use the same exact `version`, such as `v0.13.0`, for PR generation, selection, and publication.
+For `changelog.source_repository`, run the Action test suites with a compatible CLI on `PATH`. Use the same CLI version for PR generation, selection, and publication.
 Unreleased CLI features can be tested locally with an isolated wheel built from a reviewed CLI revision.
 
 Enabling the setting remains a separate configuration change that requires authorization.

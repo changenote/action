@@ -127,7 +127,11 @@ class Metadata(unittest.TestCase):
         self.assertEqual(check["steps"][0]["with"]["fetch-depth"], "0")
         self.assertEqual(check["steps"][0]["with"]["persist-credentials"], "false")
         self.assertEqual(check["steps"][-1]["env"]["BASE_BRANCH"], "${{ github.base_ref }}")
-        self.assertEqual(check["steps"][-1]["run"], 'changenote check --since "refs/remotes/origin/$BASE_BRANCH"')
+        self.assertTrue(check["steps"][1]["uses"].startswith("astral-sh/setup-uv@"))
+        self.assertEqual(
+            check["steps"][-1]["run"],
+            'uvx --no-config --no-build --prerelease disallow changenote@latest check --since "refs/remotes/origin/$BASE_BRANCH"',
+        )
         self.assertEqual(workflow["permissions"], {"contents": "read"})
         self.assertEqual(workflow["jobs"]["release"]["permissions"],
                          {"contents": "write", "pull-requests": "write"})
