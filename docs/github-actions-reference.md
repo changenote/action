@@ -37,7 +37,7 @@ See [CLI installation](development.md#cli-installation) for local setup.
 
 | Input | Default | Behavior |
 | --- | --- | --- |
-| `version` | `latest` | Latest stable PyPI CLI, or an exact stable version with a required `v` prefix, such as `v0.13.0`. |
+| `version` | `latest` | Latest stable PyPI CLI, or an exact stable version with a required `v` prefix. |
 | `uv-version` | Empty | Use setup-uv's default version. |
 
 The Action SHA pins Action code, not CLI `latest`.

@@ -22,7 +22,7 @@ jobs:
 
 ## Configuration
 
-- `version` defaults to `latest`, the latest stable PyPI CLI release; exact stable versions require a `v` prefix, such as `v0.13.0`.
+- `version` defaults to `latest`, the latest stable PyPI CLI release. Exact stable versions require a `v` prefix.
 - `uv-version` is optional; when empty, it uses the setup-uv default.
 
 An Action SHA selects the Action code, not the CLI version.

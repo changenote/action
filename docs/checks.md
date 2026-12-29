@@ -5,8 +5,7 @@ The CLI defaults to PR-level coverage; the Action defaults to package coverage. 
 
 ## CLI-only CI example
 
-A workflow can run the CLI directly without the check Action.
-Replace the placeholder with a reviewed compatible full CLI revision from `changenote/changenote`.
+Use `uvx` to run the latest stable CLI from PyPI without the check Action.
 Exempt PRs must use an explicit repository review policy; this job does not infer exemptions.
 
 ```yaml
@@ -17,13 +16,11 @@ steps:
     with:
       fetch-depth: 0
       persist-credentials: false
-  - uses: dtolnay/rust-toolchain@stable
-  - name: Install changenote
-    run: cargo install --git https://github.com/changenote/changenote --rev <full-cli-commit-sha> --locked
+  - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
   - name: Check notes
     env:
       BASE_BRANCH: ${{ github.base_ref }}
-    run: changenote check --since "refs/remotes/origin/$BASE_BRANCH"
+    run: uvx --no-config --no-build --prerelease disallow changenote@latest check --since "refs/remotes/origin/$BASE_BRANCH"
 ```
 
 Use these steps in a `pull_request` job. The checkout must contain `refs/remotes/origin/<base branch>` and a clean tree.
